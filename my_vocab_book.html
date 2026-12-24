@@ -1,336 +1,733 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>英単語カード帳</title>
-<style>
-*{box-sizing:border-box}
-body{
-  margin:0;padding:20px;
-  font-family:Arial,sans-serif;
-  background:#f4f6fb;color:#222;
-}
-main{max-width:550px;margin:auto}
-h1{text-align:center;font-size:25px}
-.card{
-  background:white;padding:22px;
-  border-radius:18px;
-  box-shadow:0 3px 15px #0001;
-}
-.info{display:flex;justify-content:space-between;color:#777;font-size:13px}
-.progress{height:7px;background:#eee;border-radius:10px;margin:12px 0}
-.bar{height:100%;background:#4169e1;border-radius:10px;width:0}
-.question{color:#777;margin-top:25px}
-.word{font-size:32px;font-weight:bold;margin:12px 0}
-.hint{color:#4169e1;font-size:14px;margin-bottom:15px}
-.answers{display:grid;gap:10px}
-input{
-  width:100%;padding:14px;
-  border:1px solid #ddd;border-radius:10px;
-  font-size:17px;
-}
-button{
-  border:0;border-radius:10px;
-  padding:14px;font-size:15px;
-  font-weight:bold;cursor:pointer;
-}
-.primary{background:#4169e1;color:white;width:100%;margin-top:15px}
-.secondary{background:#eaf0ff;color:#4169e1;flex:1}
-.gray{background:#eee;color:#333;flex:1}
-button:disabled{opacity:.4}
-.feedback{margin-top:15px;padding:12px;border-radius:10px;display:none;line-height:1.6}
-.good{display:block;background:#e8f7ee;color:#18794e}
-.bad{display:block;background:#fff0ee;color:#c0392b}
-.actions{display:flex;gap:10px;margin-top:12px}
-details{background:white;padding:18px;border-radius:15px;margin-top:18px}
-details input{margin:8px 0}
-.word-list{margin-top:12px}
-.item{display:flex;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid #eee;font-size:14px}
-.item button{padding:7px 10px;background:#eee}
-.small{font-size:12px;color:#777;margin-top:10px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ボランティア活動 英熟語小テスト</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f0fdf4 100%);
+            min-height: 100vh;
+        }
+        /* フェードインアニメーション */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        /* 正解・不正解時の揺れ・ポップアニメーション */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.25s ease-out;
+        }
+    </style>
 </head>
-<body>
-<main>
-
-<h1>英単語カード帳</h1>
-
-<section class="card">
-<div class="info">
-<span id="position">1 / 22</span>
-<span id="score">正解 0問</span>
-</div>
-
-<div class="progress"><div class="bar" id="bar"></div></div>
-
-<div class="question">この意味に合う英語を入力</div>
-<div class="word" id="prompt"></div>
-<div class="hint" id="hint"></div>
-
-<div class="answers" id="answerFields"></div>
-
-<button class="primary" id="checkBtn">回答する</button>
-
-<div class="feedback" id="feedback"></div>
-
-<div class="actions">
-<button class="secondary" id="nextBtn" disabled>次へ</button>
-<button class="gray" id="skipBtn">あとで</button>
-</div>
-
-<p class="small">回答しないと次へ進めません。複数の答えがある場合は全部入力してください。</p>
-</section>
-
-<details>
-<summary><b>単語を追加する</b></summary>
-<label>日本語</label>
-<input id="newJa" placeholder="例：美しい">
-<label>英語（複数の場合は / で区切る）</label>
-<input id="newEn" placeholder="例：beautiful / pretty">
-<button class="primary" id="addBtn">追加する</button>
-</details>
-
-<details>
-<summary><b>単語一覧・削除</b></summary>
-<div class="word-list" id="wordList"></div>
-</details>
-
-</main>
-
-<script>
-const starter=[
-["美しい",["beautiful","pretty"]],
-["楽しい",["enjoyable","entertaining"]],
-["有名な",["famous","well-known"]],
-["静かな",["quiet","calm","peaceful"]],
-["落ち着いた",["peaceful","quiet","calm"]],
-["くつろいだ",["relaxing","homey"]],
-["居心地がよい",["comfortable","cozy"]],
-["神聖な",["sacred","holy"]],
-["壮大な",["magnificent","grand","spectacular"]],
-["荘厳な",["solemn"]],
-["独特の",["unique","special","original"]],
-["伝統的な",["traditional"]],
-["現代的な",["modern","contemporary"]],
-["自然豊かな",["rich in nature"]],
-["色彩豊かな",["colorful"]],
-["新鮮な",["fresh"]],
-["魅力的な",["attractive","fascinating","charming","appealing"]],
-["息を飲むような",["breathtaking"]],
-["古風な",["antique","old-fashioned"]],
-["手作りの",["handmade","homemade"]],
-["歴史上の",["historical"]],
-["歴史的に有名な",["historic"]]
-];
-
-const STORAGE="myVocabBook_v3";
-
-let words;
-try{
- const saved=localStorage.getItem(STORAGE);
- words=saved?JSON.parse(saved):starter.map(x=>({ja:x[0],answers:x[1]}));
-}catch(e){
- words=starter.map(x=>({ja:x[0],answers:x[1]}));
-}
-
-let order=words.map((_,i)=>i);
-let index=0;
-let correct=0;
-let answered=false;
-
-const $=id=>document.getElementById(id);
-
-function save(){
- localStorage.setItem(STORAGE,JSON.stringify(words));
-}
-
-function normalize(s){
- return s.trim().toLowerCase().replace(/\s+/g," ");
-}
-
-function render(){
-
- if(!words.length){
-  $("prompt").textContent="単語がありません";
-  $("answerFields").innerHTML="";
-  $("hint").textContent="";
-  $("position").textContent="0 / 0";
-  $("checkBtn").disabled=true;
-  $("nextBtn").disabled=true;
-  return;
- }
-
- if(index>=order.length) index=0;
-
- const item=words[order[index]];
-
- $("prompt").textContent=item.ja;
- $("position").textContent=(index+1)+" / "+order.length;
- $("score").textContent="正解 "+correct+"問";
- $("bar").style.width=(index/order.length*100)+"%";
-
- // 最初の文字のヒント
- $("hint").textContent=
-  "最初の文字のヒント："+ 
-  item.answers.map(a=>a.trim()[0].toUpperCase()).join(" / ");
-
- // 答えの数だけ入力欄を作る
- $("answerFields").innerHTML="";
-
- item.answers.forEach((answer,i)=>{
-  const input=document.createElement("input");
-  input.type="text";
-  input.placeholder="答え "+(i+1);
-  input.autocomplete="off";
-  input.autocapitalize="none";
-
-  input.addEventListener("keydown",e=>{
-   if(e.key==="Enter"&&!answered) check();
-  });
-
-  $("answerFields").appendChild(input);
- });
-
- $("feedback").className="feedback";
- $("feedback").textContent="";
-
- $("checkBtn").disabled=false;
- $("nextBtn").disabled=true;
- answered=false;
-}
-
-function check(){
-
- if(answered)return;
-
- const item=words[order[index]];
- const fields=[...$("answerFields").querySelectorAll("input")];
- const values=fields.map(x=>normalize(x.value));
-
- if(values.some(x=>!x)){
-  $("feedback").className="feedback bad";
-  $("feedback").textContent="すべての回答欄に入力してね。";
-  return;
- }
-
- const expected=item.answers.map(normalize);
-
- const allCorrect=
-  values.length===expected.length &&
-  values.every(v=>expected.includes(v)) &&
-  new Set(values).size===values.length;
-
- answered=true;
-
- if(allCorrect){
-  correct++;
-  $("feedback").className="feedback good";
-  $("feedback").innerHTML="<b>正解！</b><br>よくできたね！";
- }else{
-  $("feedback").className="feedback bad";
-  $("feedback").innerHTML=
-   "<b>不正解</b><br>正しい答え："+item.answers.join(" / ");
- }
-
- $("score").textContent="正解 "+correct+"問";
- $("checkBtn").disabled=true;
- $("nextBtn").disabled=false;
-
- fields.forEach(x=>x.disabled=true);
-}
-
-function next(){
-
- if(!answered)return;
-
- index++;
-
- if(index>=order.length){
-  index=0;
-  order=words.map((_,i)=>i);
-  alert("このセットは終了！もう一周できるよ。");
- }
-
- render();
-}
-
-function skip(){
- if(!words.length)return;
- index=(index+1)%order.length;
- render();
-}
-
-function addWord(){
-
- const ja=$("newJa").value.trim();
-
- const answers=$("newEn").value
-  .split("/")
-  .map(x=>x.trim())
-  .filter(Boolean);
-
- if(!ja||!answers.length){
-  alert("日本語と英語を入力してね。");
-  return;
- }
-
- words.push({ja,answers});
-
- order=words.map((_,i)=>i);
- index=0;
-
- save();
-
- $("newJa").value="";
- $("newEn").value="";
-
- render();
- renderList();
-
- alert("単語を追加したよ！");
-}
-
-function renderList(){
-
- $("wordList").innerHTML="";
-
- words.forEach((w,i)=>{
-
-  const div=document.createElement("div");
-  div.className="item";
-
-  const span=document.createElement("span");
-  span.textContent=w.ja+" — "+w.answers.join(" / ");
-
-  const btn=document.createElement("button");
-  btn.textContent="削除";
-
-  btn.addEventListener("click",()=>{
-   if(!confirm("この単語を削除する？"))return;
-
-   words.splice(i,1);
-   order=words.map((_,j)=>j);
-   index=0;
-
-   save();
-   render();
-   renderList();
-  });
-
-  div.append(span,btn);
-  $("wordList").appendChild(div);
- });
-}
-
-$("checkBtn").addEventListener("click",check);
-$("nextBtn").addEventListener("click",next);
-$("skipBtn").addEventListener("click",skip);
-$("addBtn").addEventListener("click",addWord);
-
-render();
-renderList();
-</script>
-
+<body class="text-slate-800 flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- メインコンテナ -->
+    <div class="w-full max-w-2xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-100 overflow-hidden transition-all duration-300">
+        
+        <!-- ヘッダー -->
+        <header class="bg-gradient-to-r from-sky-600 to-teal-500 text-white px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <svg class="w-6 h-6 text-sky-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight">ボランティア活動 小テスト</h1>
+            </div>
+            <span class="text-xs sm:text-sm font-medium bg-white/20 px-3 py-1 rounded-full">Lesson 8 / 全20問</span>
+        </header>
+
+        <!-- 1. スタート画面 -->
+        <section id="start-screen" class="p-6 sm:p-10 text-center animate-fade-in">
+            <div class="w-16 h-16 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-inner">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-3">英語表現 タイピングクイズ</h2>
+            <p class="text-slate-600 text-sm sm:text-base mb-8 leading-relaxed">
+                日本語の意味を見て、対応する英語を入力してください。<br class="hidden sm:inline">
+                各入力欄には最初の1文字目が表示されています。<br class="hidden sm:inline">
+                言い換えがある問題は2つの回答欄すべてに入力してください。
+            </p>
+
+            <!-- 出題順の選択 -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 mb-8 border border-slate-200/70 max-w-md mx-auto">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">出題順を選択</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="quiz-order" value="sequential" checked class="peer sr-only">
+                        <div class="py-2.5 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium text-sm transition-all peer-checked:border-sky-500 peer-checked:bg-sky-50 peer-checked:text-sky-700 hover:bg-slate-50">
+                            順番通り (1〜20)
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="quiz-order" value="random" class="peer sr-only">
+                        <div class="py-2.5 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium text-sm transition-all peer-checked:border-sky-500 peer-checked:bg-sky-50 peer-checked:text-sky-700 hover:bg-slate-50">
+                            ランダム出題
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- スタートボタン -->
+            <button id="start-btn" class="w-full sm:w-auto px-10 py-3.5 bg-gradient-to-r from-sky-600 to-teal-500 hover:from-sky-700 hover:to-teal-600 text-white font-bold rounded-2xl shadow-lg shadow-sky-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-base">
+                テストを開始する
+            </button>
+        </section>
+
+        <!-- 2. クイズ画面 -->
+        <section id="quiz-screen" class="hidden p-6 sm:p-8">
+            <!-- ステータス & 進捗バー -->
+            <div class="flex items-center justify-between text-sm font-semibold text-slate-600 mb-2">
+                <div class="flex items-center space-x-2">
+                    <span id="question-progress" class="bg-slate-100 text-slate-700 px-3 py-1 rounded-full">1 / 20</span>
+                    <span id="mode-badge" class="hidden text-xs bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full">復習モード</span>
+                </div>
+                <div class="flex items-center space-x-1.5 text-teal-600">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span>スコア: <span id="score-display">0</span></span>
+                </div>
+            </div>
+
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-6">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-teal-400 rounded-full transition-all duration-300" style="width: 5%"></div>
+            </div>
+
+            <!-- 問題カード -->
+            <div id="question-card" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 sm:p-7 mb-5 text-center transition-all">
+                <p class="text-xs font-semibold text-sky-600 uppercase tracking-wider mb-2">次の日本語を英語にしましょう</p>
+                <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+                    <!-- 問題文がここに入ります -->
+                </h2>
+            </div>
+
+            <!-- 入力フォーム -->
+            <form id="answer-form" class="space-y-4">
+                <!-- 回答欄が動的に1つまたは2つ生成されます -->
+                <div id="inputs-container" class="space-y-3"></div>
+
+                <!-- ボタンエリア -->
+                <div class="flex items-center space-x-3 pt-1">
+                    <button type="submit" id="submit-btn" class="flex-1 py-3.5 px-6 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-md shadow-sky-200 transition-all active:scale-[0.99] text-sm sm:text-base">
+                        解答する (Enter)
+                    </button>
+                    <button type="button" id="next-btn" class="hidden flex-1 py-3.5 px-6 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-md shadow-teal-200 transition-all active:scale-[0.99] text-sm sm:text-base">
+                        次の問題へ (Enter) →
+                    </button>
+                </div>
+            </form>
+
+            <!-- フィードバック表示エリア -->
+            <div id="feedback-box" class="hidden mt-5 rounded-2xl p-4 sm:p-5 border-2 transition-all animate-fade-in">
+                <div class="flex items-start space-x-3">
+                    <div id="feedback-icon" class="mt-0.5 flex-shrink-0">
+                        <!-- アイコン -->
+                    </div>
+                    <div class="flex-1">
+                        <h3 id="feedback-title" class="font-bold text-base sm:text-lg mb-1"></h3>
+                        <p id="feedback-answer" class="text-sm sm:text-base font-semibold"></p>
+                        <p id="feedback-user-answer" class="text-xs sm:text-sm mt-1 opacity-80"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下部操作ヒント・中断ボタン -->
+            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                <span>※ 大文字・小文字、末尾のピリオドは区別しません</span>
+                <button id="quit-btn" type="button" class="text-slate-500 hover:text-rose-600 font-medium underline underline-offset-2 transition-colors">
+                    最初に戻る
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. 結果発表画面 -->
+        <section id="result-screen" class="hidden p-6 sm:p-8 animate-fade-in">
+            <div class="text-center mb-6">
+                <div id="result-badge" class="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl shadow-inner bg-teal-100">
+                    🎉
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-1">テスト終了！</h2>
+                <p id="result-message" class="text-slate-600 text-sm">お疲れ様でした！結果を確認しましょう。</p>
+            </div>
+
+            <!-- スコアサマリーカード -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+                <div class="bg-slate-50 rounded-2xl p-3 sm:p-4 text-center border border-slate-200/70">
+                    <p class="text-xs text-slate-500 font-medium mb-1">正解数</p>
+                    <p class="text-xl sm:text-2xl font-bold text-teal-600"><span id="final-score">0</span><span class="text-sm text-slate-400 font-normal"> / <span id="final-total">20</span></span></p>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-3 sm:p-4 text-center border border-slate-200/70">
+                    <p class="text-xs text-slate-500 font-medium mb-1">正答率</p>
+                    <p class="text-xl sm:text-2xl font-bold text-sky-600"><span id="final-accuracy">0</span>%</p>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-3 sm:p-4 text-center border border-slate-200/70">
+                    <p class="text-xs text-slate-500 font-medium mb-1">ミス</p>
+                    <p class="text-xl sm:text-2xl font-bold text-rose-500" id="final-wrong">0</p>
+                </div>
+            </div>
+
+            <!-- 間違えた問題の復習リスト -->
+            <div id="review-section" class="mb-6 hidden">
+                <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center">
+                    <span class="w-2 h-2 bg-rose-500 rounded-full mr-2"></span>
+                    間違えた問題の復習 (<span id="wrong-count-label">0</span>問)
+                </h3>
+                <div id="wrong-list" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                    <!-- 間違えた問題カードがここに生成されます -->
+                </div>
+            </div>
+
+            <!-- 全問正解メッセージ -->
+            <div id="perfect-section" class="hidden mb-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center text-emerald-800 text-sm font-medium">
+                🌟 素晴らしい！全問正解です！この調子でバッチリ覚えておきましょう！
+            </div>
+
+            <!-- アクションボタン -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="retry-wrong-btn" class="hidden flex-1 py-3 px-5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md shadow-amber-200 transition-all text-sm sm:text-base">
+                    間違えた問題だけ再挑戦
+                </button>
+                <button id="restart-btn" class="flex-1 py-3 px-5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-md shadow-sky-200 transition-all text-sm sm:text-base">
+                    最初からやり直す
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        // 出題データ（全20問）
+        // answers: 入力欄に対応する正解配列（1〜2個）
+        // displayAnswer: 結果・不正解時に表示する完全な正解テキスト
+        const ALL_QUESTIONS = [
+            {
+                id: 1,
+                ja: "ゴミを集める",
+                answers: ["collect litter", "collect trash"],
+                displayAnswer: "collect litter / collect trash"
+            },
+            {
+                id: 2,
+                ja: "ペットボトル［空き缶；吸い殻］を拾う",
+                answers: ["pick up plastic bottles", "pick up empty cans"],
+                displayAnswer: "pick up plastic bottles / pick up empty cans (別解: pick up cigarette butts)"
+            },
+            {
+                id: 3,
+                ja: "道を教える",
+                answers: ["show others the way"],
+                displayAnswer: "show others the way"
+            },
+            {
+                id: 4,
+                ja: "～に席を譲る",
+                answers: ["give one's seat to ~", "offer one's seat to ~"],
+                displayAnswer: "give one's seat to ~ / offer one's seat to ~"
+            },
+            {
+                id: 5,
+                ja: "被災地を訪れる",
+                answers: ["visit a disaster area"],
+                displayAnswer: "visit a disaster area"
+            },
+            {
+                id: 6,
+                ja: "被災者を助ける",
+                answers: ["help victims of disasters", "help sufferers from disasters"],
+                displayAnswer: "help victims of disasters / help sufferers from disasters"
+            },
+            {
+                id: 7,
+                ja: "救援物資を送る",
+                answers: ["send relief goods", "send relief supplies"],
+                displayAnswer: "send relief goods / send relief supplies"
+            },
+            {
+                id: 8,
+                ja: "古着［中古品］を送る",
+                answers: ["send used clothes", "send used goods"],
+                displayAnswer: "send used clothes / send used goods"
+            },
+            {
+                id: 9,
+                ja: "小さい子供と遊ぶ",
+                answers: ["play with small children", "play with young children"],
+                displayAnswer: "play with small children / play with young children"
+            },
+            {
+                id: 10,
+                ja: "お年寄りと話をする",
+                answers: ["talk with elderly people"],
+                displayAnswer: "talk with elderly people"
+            },
+            {
+                id: 11,
+                ja: "障害者を手伝う",
+                answers: ["help disabled people", "help people with disabilities"],
+                displayAnswer: "help disabled people / help people with disabilities"
+            },
+            {
+                id: 12,
+                ja: "金銭［物］を寄付する",
+                answers: ["donate money", "donate goods"],
+                displayAnswer: "donate money / donate goods"
+            },
+            {
+                id: 13,
+                ja: "献血する",
+                answers: ["donate blood"],
+                displayAnswer: "donate blood"
+            },
+            {
+                id: 14,
+                ja: "公共施設を掃除する",
+                answers: ["clean public facilities", "clean up public facilities"],
+                displayAnswer: "clean public facilities / clean up public facilities"
+            },
+            {
+                id: 15,
+                ja: "祭り［町興し］に参加する",
+                answers: ["join the festival", "join the town development project"],
+                displayAnswer: "join the festival / join the town development project"
+            },
+            {
+                id: 16,
+                ja: "～の運営を手伝う",
+                answers: ["help with the management of ~", "assist with the management of ~"],
+                displayAnswer: "help with the management of ~ / assist with the management of ~"
+            },
+            {
+                id: 17,
+                ja: "伝統文化を保護する",
+                answers: ["protect the traditional culture"],
+                displayAnswer: "protect the traditional culture"
+            },
+            {
+                id: 18,
+                ja: "空き時間を利用する",
+                answers: ["use my spare time"],
+                displayAnswer: "use my spare time"
+            },
+            {
+                id: 19,
+                ja: "ボランティアとして登録する",
+                answers: ["register as a volunteer"],
+                displayAnswer: "register as a volunteer"
+            },
+            {
+                id: 20,
+                ja: "現地の状況を理解する",
+                answers: ["understand local conditions"],
+                displayAnswer: "understand local conditions"
+            }
+        ];
+
+        // アプリの状態管理
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let wrongAnswers = [];
+        let isAnswered = false;
+        let isReviewMode = false;
+
+        // DOM要素の取得
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+
+        const startBtn = document.getElementById('start-btn');
+        const questionProgress = document.getElementById('question-progress');
+        const modeBadge = document.getElementById('mode-badge');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+
+        const questionCard = document.getElementById('question-card');
+        const questionText = document.getElementById('question-text');
+        const answerForm = document.getElementById('answer-form');
+        const inputsContainer = document.getElementById('inputs-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const nextBtn = document.getElementById('next-btn');
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackAnswer = document.getElementById('feedback-answer');
+        const feedbackUserAnswer = document.getElementById('feedback-user-answer');
+
+        const quitBtn = document.getElementById('quit-btn');
+        const finalScore = document.getElementById('final-score');
+        const finalTotal = document.getElementById('final-total');
+        const finalAccuracy = document.getElementById('final-accuracy');
+        const finalWrong = document.getElementById('final-wrong');
+        const resultBadge = document.getElementById('result-badge');
+        const resultMessage = document.getElementById('result-message');
+        const reviewSection = document.getElementById('review-section');
+        const wrongCountLabel = document.getElementById('wrong-count-label');
+        const wrongList = document.getElementById('wrong-list');
+        const perfectSection = document.getElementById('perfect-section');
+        const retryWrongBtn = document.getElementById('retry-wrong-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        /**
+         * 配列をシャッフルする（Fisher-Yatesアルゴリズム）
+         */
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        /**
+         * 比較用に文字列を正規化する関数
+         * - 小文字化
+         * - 全角チルダ「～」を半角「~」に統一
+         * - アポストロフィの全角/右シングルクォートを半角「'」に統一
+         * - 末尾のピリオドを除去
+         * - 連続する空白を1つのスペースにまとめ、前後の空白を削除
+         */
+        function normalizeText(text) {
+            return text
+                .toLowerCase()
+                .replace(/～/g, '~')
+                .replace(/[’‘]/g, "'")
+                .trim()
+                .replace(/\.+$/, '')
+                .replace(/\s+/g, ' ');
+        }
+
+        /**
+         * クイズを開始する
+         */
+        function startQuiz(questions, review = false) {
+            currentQuestions = questions;
+            currentIndex = 0;
+            score = 0;
+            wrongAnswers = [];
+            isAnswered = false;
+            isReviewMode = review;
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+
+            if (isReviewMode) {
+                modeBadge.classList.remove('hidden');
+            } else {
+                modeBadge.classList.add('hidden');
+            }
+
+            showQuestion();
+        }
+
+        /**
+         * 現在の問題を表示する
+         */
+        function showQuestion() {
+            const q = currentQuestions[currentIndex];
+            isAnswered = false;
+
+            // 進捗・スコアの更新
+            questionProgress.textContent = `${currentIndex + 1} / ${currentQuestions.length}`;
+            scoreDisplay.textContent = score;
+            const progressPercent = (currentIndex / currentQuestions.length) * 100;
+            progressBar.style.width = `${Math.max(progressPercent, 5)}%`;
+
+            // 問題文の表示
+            questionText.textContent = q.ja;
+
+            // 回答欄の生成（1文字目を固定表示）
+            inputsContainer.innerHTML = '';
+            q.answers.forEach((ans, idx) => {
+                const firstChar = ans.charAt(0);
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex items-center bg-white border-2 border-slate-300 rounded-xl overflow-hidden focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-500/10 transition-all';
+                wrapper.id = `input-wrapper-${idx}`;
+
+                // 回答が2つある場合の番号ラベル
+                if (q.answers.length > 1) {
+                    const numLabel = document.createElement('span');
+                    numLabel.className = 'pl-3.5 pr-1 text-xs font-bold text-slate-400 select-none';
+                    numLabel.textContent = `${idx + 1}.`;
+                    wrapper.appendChild(numLabel);
+                }
+
+                // 1文字目固定表示バッジ
+                const prefixSpan = document.createElement('span');
+                prefixSpan.className = `${q.answers.length > 1 ? 'pl-2' : 'pl-4'} pr-0.5 py-3.5 text-base sm:text-lg font-bold text-sky-600 select-none`;
+                prefixSpan.textContent = firstChar;
+                wrapper.appendChild(prefixSpan);
+
+                // 2文字目以降を入力するinput
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = `answer-input-${idx}`;
+                input.dataset.firstChar = firstChar;
+                input.autocomplete = 'off';
+                input.autocapitalize = 'off';
+                input.spellcheck = false;
+                input.placeholder = '続きを入力...';
+                input.className = 'flex-1 pr-4 py-3.5 text-base sm:text-lg bg-transparent focus:outline-none text-slate-800 placeholder:text-slate-300';
+                wrapper.appendChild(input);
+
+                inputsContainer.appendChild(wrapper);
+            });
+
+            submitBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            questionCard.classList.remove('animate-shake', 'animate-pop');
+
+            // 最初の入力欄にフォーカス
+            const firstInput = document.getElementById('answer-input-0');
+            if (firstInput) {
+                setTimeout(() => firstInput.focus(), 50);
+            }
+        }
+
+        /**
+         * 解答を判定する
+         */
+        function checkAnswer() {
+            const q = currentQuestions[currentIndex];
+            const inputs = q.answers.map((_, idx) => document.getElementById(`answer-input-${idx}`));
+
+            // 未入力欄があればそこへフォーカス
+            const userFullAnswers = [];
+            for (let i = 0; i < inputs.length; i++) {
+                const rawRest = inputs[i].value;
+                if (!rawRest.trim()) {
+                    inputs[i].focus();
+                    return;
+                }
+                userFullAnswers.push(inputs[i].dataset.firstChar + rawRest);
+            }
+
+            // 順不同でもマッチするように判定（1文字目が同じ複数回答に対応）
+            const expectedNormalized = q.answers.map(a => normalizeText(a));
+            const userNormalized = userFullAnswers.map(u => normalizeText(u));
+
+            const usedExpected = new Array(expectedNormalized.length).fill(false);
+            const fieldCorrect = new Array(userNormalized.length).fill(false);
+
+            for (let i = 0; i < userNormalized.length; i++) {
+                const matchIdx = expectedNormalized.findIndex((exp, j) => !usedExpected[j] && exp === userNormalized[i]);
+                if (matchIdx !== -1) {
+                    usedExpected[matchIdx] = true;
+                    fieldCorrect[i] = true;
+                }
+            }
+
+            const allCorrect = fieldCorrect.every(Boolean);
+
+            isAnswered = true;
+            submitBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+
+            // 各入力欄の色分け（正解は緑、不正解は赤）
+            inputs.forEach((input, idx) => {
+                input.disabled = true;
+                const wrapper = document.getElementById(`input-wrapper-${idx}`);
+                wrapper.classList.remove('border-slate-300', 'bg-white');
+                if (fieldCorrect[idx]) {
+                    wrapper.classList.add('border-emerald-400', 'bg-emerald-50');
+                } else {
+                    wrapper.classList.add('border-rose-400', 'bg-rose-50');
+                }
+            });
+
+            // 次のボタンのテキスト更新
+            if (currentIndex === currentQuestions.length - 1) {
+                nextBtn.textContent = '結果を見る (Enter) →';
+            } else {
+                nextBtn.textContent = '次の問題へ (Enter) →';
+            }
+
+            // フィードバック表示のリセット
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-800', 'bg-rose-50', 'border-rose-300', 'text-rose-800');
+
+            if (allCorrect) {
+                score++;
+                scoreDisplay.textContent = score;
+
+                questionCard.classList.add('animate-pop');
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-800');
+                feedbackIcon.innerHTML = `<svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>`;
+                feedbackTitle.textContent = '正解！';
+                feedbackAnswer.textContent = `解答: ${q.displayAnswer}`;
+                feedbackUserAnswer.textContent = '';
+            } else {
+                wrongAnswers.push({
+                    question: q,
+                    userAnswer: userFullAnswers.join(' / ')
+                });
+
+                questionCard.classList.add('animate-shake');
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-800');
+                feedbackIcon.innerHTML = `<svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+                feedbackTitle.textContent = '不正解…';
+                feedbackAnswer.textContent = `正解: ${q.displayAnswer}`;
+                feedbackUserAnswer.textContent = `あなたの解答: ${userFullAnswers.join(' / ')}`;
+            }
+
+            // 進捗バーを1つ分進める
+            const progressPercent = ((currentIndex + 1) / currentQuestions.length) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            // 「次の問題へ」ボタンにフォーカスしてEnterで進めるようにする
+            setTimeout(() => nextBtn.focus(), 50);
+        }
+
+        /**
+         * 次の問題へ進む、または結果画面を表示する
+         */
+        function nextQuestion() {
+            if (currentIndex < currentQuestions.length - 1) {
+                currentIndex++;
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        /**
+         * 結果発表画面を表示する
+         */
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const total = currentQuestions.length;
+            const accuracy = Math.round((score / total) * 100);
+
+            finalScore.textContent = score;
+            finalTotal.textContent = total;
+            finalAccuracy.textContent = accuracy;
+            finalWrong.textContent = wrongAnswers.length;
+
+            // スコアに応じたメッセージ
+            if (accuracy === 100) {
+                resultBadge.textContent = '🏆';
+                resultBadge.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl shadow-inner bg-amber-100';
+                resultMessage.textContent = 'パーフェクト！全問正解です！';
+            } else if (accuracy >= 80) {
+                resultBadge.textContent = '🎉';
+                resultBadge.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl shadow-inner bg-teal-100';
+                resultMessage.textContent = '素晴らしい成績です！あと少しで満点ですね。';
+            } else {
+                resultBadge.textContent = '📝';
+                resultBadge.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl shadow-inner bg-sky-100';
+                resultMessage.textContent = 'お疲れ様でした！間違えた表現を復習しましょう。';
+            }
+
+            // 間違えた問題のリスト生成
+            if (wrongAnswers.length > 0) {
+                reviewSection.classList.remove('hidden');
+                perfectSection.classList.add('hidden');
+                retryWrongBtn.classList.remove('hidden');
+                wrongCountLabel.textContent = wrongAnswers.length;
+
+                wrongList.innerHTML = '';
+                wrongAnswers.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-rose-50/60 border border-rose-100 rounded-xl p-3.5 text-left';
+                    card.innerHTML = `
+                        <p class="text-xs sm:text-sm font-bold text-slate-800 mb-1">${item.question.ja}</p>
+                        <p class="text-xs sm:text-sm text-teal-700 font-semibold">正解: ${item.question.displayAnswer}</p>
+                        <p class="text-xs text-rose-600 mt-0.5">あなた: ${escapeHtml(item.userAnswer)}</p>
+                    `;
+                    wrongList.appendChild(card);
+                });
+            } else {
+                reviewSection.classList.add('hidden');
+                perfectSection.classList.remove('hidden');
+                retryWrongBtn.classList.add('hidden');
+            }
+        }
+
+        /**
+         * HTMLエスケープ用ヘルパー
+         */
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // イベントリスナー設定
+        startBtn.addEventListener('click', () => {
+            const selectedOrder = document.querySelector('input[name="quiz-order"]:checked').value;
+            const questions = selectedOrder === 'random' ? shuffleArray(ALL_QUESTIONS) : [...ALL_QUESTIONS];
+            startQuiz(questions, false);
+        });
+
+        answerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!isAnswered) {
+                checkAnswer();
+            } else {
+                nextQuestion();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            nextQuestion();
+        });
+
+        // 解答後にEnterキーで次へ進む（入力欄がdisabledでも反応するように）
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !quizScreen.classList.contains('hidden') && isAnswered) {
+                // nextBtnにフォーカスがある場合はclickイベントと重複しないようpreventDefault
+                e.preventDefault();
+                nextQuestion();
+            }
+        });
+
+        quitBtn.addEventListener('click', () => {
+            quizScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        retryWrongBtn.addEventListener('click', () => {
+            const wrongQuestions = wrongAnswers.map(item => item.question);
+            startQuiz(wrongQuestions, true);
+        });
+
+        restartBtn.addEventListener('click', () => {
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+    </script>
 </body>
 </html>
